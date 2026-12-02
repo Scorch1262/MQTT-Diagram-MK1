@@ -417,32 +417,22 @@
   });
 
   // =====================================================================
-  // Ring-Ansicht (Canvas) – 1:1 nachgebauter Darstellungsaufbau aus dem
+  // Ring-Ansicht (Canvas) – nachgebauter Darstellungsaufbau aus dem
   // Vorbild MQTT-Monitor-Dashboard-MK1 (app.py, Funktion draw()):
   //   - Broker als gefüllter Kreis (r=26) in der Mitte, Füllung/Rahmen
   //     amber wenn verbunden, rot wenn nicht.
   //   - ein INNERER Ring bei 0.28*min(w,h) ("Client-Ring" im Vorbild)
   //   - ein ÄUSSERER Ring bei 0.46*min(w,h), Winkel-Offset +0,15 rad
   //     ("Topic-Ring" im Vorbild)
-  //   - Kanten NUR Broker<->Innenring (immer, dezentes Türkis) und
-  //     Innenring<->Außenring (nur bei tatsächlichem Bezug), NICHT
-  //     direkt Broker<->Außenring.
+  //   - Kanten NUR Broker<->Innenring (immer) und Innenring<->Außenring,
+  //     NICHT direkt Broker<->Außenring.
   //   - Bei einer Nachricht flammen Kante + beide beteiligten Knoten
-  //     kurz amberfarben auf (Broker bleibt dabei unverändert, genau
-  //     wie im Vorbild).
+  //     kurz amberfarben auf (Broker bleibt unverändert, wie im Vorbild).
   //
-  // Das Vorbild zeigt im Innenring die MQTT-CLIENTS (es betreibt einen
-  // eigenen, eingebetteten Broker und kennt daher jeden Client) und im
-  // Außenring die Topics, auf die diese Clients publizieren/abonnieren.
-  // Dieses Programm hier verbindet sich dagegen nur als gewöhnlicher
-  // Abonnent mit einem beliebigen EXTERNEN Broker – dabei ist laut
-  // MQTT-Protokoll nicht sichtbar, welcher Client eine Nachricht
-  // veröffentlicht hat, es gibt also keine Client-Liste. Um trotzdem
-  // denselben zweistufigen Diagrammaufbau (Broker → Zwischenebene →
-  // Topic) zu erhalten, übernimmt der Innenring hier die obersten
-  // Themenzweige (1. Pfadebene, z.B. "home", "factory") an genau der
-  // Stelle, an der im Vorbild die Clients sitzen; der Außenring zeigt
-  // wie im Vorbild die einzelnen Topics (Blätter des Themenbaums).
+  // Das Vorbild zeigt im Innenring die MQTT-CLIENTS (eingebetteter Broker).
+  // Dieses Programm ist nur Abonnent an einem EXTERNEN Broker und kennt
+  // keine Client-IDs der Publisher. Der Innenring zeigt daher die obersten
+  // Themenzweige (1. Pfadebene); der Außenring die einzelnen Topics.
   // =====================================================================
 
   let currentView = "mindmap";
@@ -489,7 +479,6 @@
     resizeRingCanvas();
     const w = ringCanvas.width, h = ringCanvas.height;
     const cx = w / 2, cy = h / 2;
-    // Radien/Winkel-Offset exakt wie im Vorbild (rClient / rTopic)
     const rBranch = Math.min(w, h) * 0.28;
     const rTopic = Math.min(w, h) * 0.46;
     ringCtx.clearRect(0, 0, w, h);
@@ -520,7 +509,7 @@
       topicPos.set(t.id, { x: cx + Math.cos(a) * rTopic, y: cy + Math.sin(a) * rTopic });
     });
 
-    // ---- Kanten: Broker <-> Zweig (immer sichtbar, dezentes Türkis) ----
+    // Kanten: Broker <-> Zweig
     ringCtx.lineWidth = 1;
     branches.forEach((b) => {
       const p = branchPos.get(b.id);
@@ -531,11 +520,10 @@
       ringCtx.stroke();
     });
 
-    // ---- Kanten: Zweig <-> Topic (nur bei tatsächlicher Zugehörigkeit) ----
+    // Kanten: Zweig <-> Topic
     topics.forEach((t) => {
       const tp = topicPos.get(t.id);
-      const branchId = branchKeyOf(t.id);
-      const bp = branchPos.get(branchId);
+      const bp = branchPos.get(branchKeyOf(t.id));
       if (!bp) return;
       const flash = flashOf(t.id);
       ringCtx.strokeStyle = flash > 0 ? `rgba(255,176,32,${0.35 + 0.6 * flash})` : "rgba(45,212,191,0.15)";
@@ -546,8 +534,7 @@
       ringCtx.stroke();
     });
 
-    // ---- Broker-Knoten (Mitte) – Farbe nach Verbindungsstatus, kein
-    // Nachrichten-Flash (genau wie im Vorbild) ----
+    // Broker-Knoten
     ringCtx.beginPath();
     ringCtx.arc(cx, cy, 26, 0, 2 * Math.PI);
     ringCtx.fillStyle = mqttConnected ? "rgba(255,176,32,0.18)" : "rgba(255,93,93,0.15)";
@@ -561,7 +548,7 @@
     ringCtx.textBaseline = "middle";
     ringCtx.fillText("BROKER", cx, cy);
 
-    // ---- Zweig-Knoten (Innenring, an Stelle der Clients im Vorbild) ----
+    // Zweig-Knoten (Innenring)
     branches.forEach((b) => {
       const p = branchPos.get(b.id);
       const flash = flashOf(b.id);
@@ -580,7 +567,7 @@
       ringCtx.fillText(truncateLabel(b.name || b.id, 14), p.x, p.y + r + 3);
     });
 
-    // ---- Topic-Knoten (Außenring) ----
+    // Topic-Knoten (Außenring)
     topics.forEach((t) => {
       const p = topicPos.get(t.id);
       const flash = flashOf(t.id);
@@ -625,10 +612,7 @@
   function switchView(view) {
     if (view === currentView) return;
     currentView = view;
-    // Hinweis: <svg>-Elemente spiegeln die .hidden-Property nicht
-    // zuverlässig auf das HTML-Attribut zurück (anders als bei
-    // gewöhnlichen HTML-Elementen), daher hier explizit über eine
-    // CSS-Klasse steuern statt über .hidden/[hidden].
+    // <svg>-Elemente spiegeln .hidden nicht zuverlässig -> CSS-Klasse
     document.getElementById("graph").classList.toggle("view-hidden", view !== "mindmap");
     ringCanvas.classList.toggle("view-hidden", view !== "ring");
     document.getElementById("btn-view-mindmap").classList.toggle("active", view === "mindmap");
@@ -645,10 +629,7 @@
   document.getElementById("btn-view-ring").addEventListener("click", () => switchView("ring"));
   document.getElementById("btn-view-mindmap").classList.add("active");
 
-  // Jede Nachricht auch als Ring-Flash vormerken (unabhängig von der
-  // aktuell sichtbaren Ansicht, damit ein Wechsel keine Nachrichten verpasst).
-  // Geflasht werden das betroffene Topic und sein Zweig-Knoten – der Broker
-  // selbst bleibt unverändert (siehe Vorbild).
+  // Jede Nachricht als Ring-Flash vormerken (Topic + Zweig; Broker bleibt unverändert)
   socket.on("message", (msg) => {
     const leafId = msg.path[msg.path.length - 1];
     const ts = performance.now();
@@ -657,3 +638,4 @@
     if (branchId) ringFlashes.push({ id: branchId, ts });
   });
 })();
+

@@ -1,5 +1,5 @@
 """Flask-/SocketIO-App für das MQTT-Mindmap-Dashboard."""
-from flask import Flask, render_template
+from flask import Flask, render_template, send_from_directory
 from flask_socketio import SocketIO
 
 from mqtt_manager import MQTTManager
@@ -26,6 +26,17 @@ def create_app(template_folder: str, static_folder: str) -> Flask:
     @app.route("/")
     def index():
         return render_template("index.html")
+
+    # iOS/iPadOS fragt das Symbol beim „Zum Home-Bildschirm" teils direkt
+    # unter diesen Standardpfaden ab (unabhängig vom <link>-Tag).
+    @app.route("/apple-touch-icon.png")
+    @app.route("/apple-touch-icon-precomposed.png")
+    def apple_touch_icon():
+        return send_from_directory(static_folder, "icons/apple-touch-icon.png")
+
+    @app.route("/favicon.ico")
+    def favicon():
+        return send_from_directory(static_folder, "icons/favicon.ico")
 
     _register_socket_events()
     return app

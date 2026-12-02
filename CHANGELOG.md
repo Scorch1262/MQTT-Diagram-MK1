@@ -4,61 +4,37 @@ Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/),
 die Versionierung an [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.6.0] – 2026-12-02
+
+### Hinzugefügt
+- **Web-App-Symbol für iPad/iPhone**: Wird die Seite in Safari über
+  „Teilen → Zum Home-Bildschirm" gespeichert, erscheint jetzt ein passendes
+  Symbol (mehrfarbige Mindmap mit türkisem Broker-Knoten und Marker) statt
+  eines Seiten-Screenshots. Dazu:
+  - `static/icons/` mit apple-touch-icon (180/167/152/120 px), Favicon,
+    192/512-px-Symbolen und einer „maskable"-Variante;
+  - `static/manifest.webmanifest` (Name „MQTT Mindmap", dunkler Hintergrund);
+  - Meta-Tags im `<head>` (Web-App-Modus ohne Safari-Leiste, Titel
+    „MQTT Mindmap", Theme-Farbe);
+  - Server-Routen `/apple-touch-icon.png`, `/apple-touch-icon-precomposed.png`
+    und `/favicon.ico`, da iOS diese Standardpfade teils direkt abfragt.
+  - `packaging/make_icons.py` erzeugt alle Symbole neu (benötigt Pillow).
+
 ## [1.5.1] – 2026-10-03
 
 ### Geändert
-- Darstellungsaufbau der Ring-Ansicht korrigiert: der erste Entwurf zeigte
-  nur einen einzelnen Ring mit direkten Broker-Topic-Linien und
-  Regenbogenfarben – das entsprach nicht dem tatsächlichen Aufbau der
-  Vorlage. Jetzt wird der Aufbau aus `app.py` (Funktion `draw()`) 1:1
-  nachgebaut:
-  - Broker als gefüllter Kreis (r=26) in der Mitte; Füllung/Rahmen
-    amberfarben wenn verbunden, rot wenn nicht – unabhängig von
-    Nachrichten-Flashes (genau wie im Vorbild).
-  - Innerer Ring bei 28 % des kleineren Canvas-Maßes, äußerer Ring bei
-    46 % mit 0,15-rad-Winkelversatz – exakt die Radien/Offsets der
-    Vorlage.
-  - Kanten ausschließlich zwischen Broker↔Innenring und
-    Innenring↔Außenring, keine direkte Broker-Topic-Linie mehr.
-  - Farbschema (Türkis/Amber/Grau, `#2dd4bf`/`#ffb020`/`#5a6f77`) und
-    Knotengrößen (Innenring 12 px (+4·Flash), Außenring
-    `6 + log2(Nachrichten+1)` px) exakt wie in der Vorlage übernommen,
-    statt der bisherigen Regenbogen-Zweigfarben.
-  - Da dieses Programm nur als Abonnent an einem externen Broker hängt
-    und somit keine MQTT-Client-IDs kennt, übernimmt der Innenring die
-    obersten Themenzweige (1. Pfadebene) an der Stelle, an der die
-    Vorlage die Clients anzeigt; der Außenring zeigt wie im Original
-    die einzelnen Topics.
+- Ring-Ansicht auf den Darstellungsaufbau der Vorlage (MQTT-Monitor-Dashboard-MK1,
+  `draw()`) korrigiert: Broker in der Mitte (amber/rot nach Verbindungsstatus),
+  Innenring bei 28 %, Außenring bei 46 % (+0,15 rad), Kanten nur zwischen
+  benachbarten Ringen, Farbschema Türkis/Amber/Grau. Der Innenring zeigt mangels
+  Client-Daten (externer Broker) die obersten Themenzweige.
 
 ## [1.5.0] – 2026-10-03
 
 ### Hinzugefügt
-- Neue **Ring-Ansicht** als Alternative zur bisherigen radialen Mindmap,
-  umschaltbar über zwei Buttons ("Mindmap" / "Ring") oben links im
-  Diagramm-Werkzeugkasten. Vorbild ist die Canvas-Ring-Darstellung aus
-  MQTT-Monitor-Dashboard-MK1: der Broker sitzt als Kreis in der Mitte,
-  alle aktuell bekannten Topics (Blätter des Themenbaums) werden als
-  Knoten auf einem Ring darum herum angeordnet und per Linie mit dem
-  Broker verbunden. Bei jeder neuen Nachricht pulsiert die betroffene
-  Verbindungslinie sowie der Topic- und der Broker-Knoten kurz amberfarben
-  auf.
-- Die Ring-Ansicht teilt sich Daten, Farblogik (`colorFor`/
-  `updateBranchColorScale`) und die Suchfunktion mit der Mindmap-Ansicht:
-  Klick auf einen Topic-Knoten öffnet dieselbe Detailanzeige, die
-  Topic-Suche blendet nicht passende Knoten ab.
-- **Hinweis zum Funktionsumfang:** Anders als im Vorbild gibt es in der
-  Ring-Ansicht keinen separaten Client-Ring. Dieses Programm verbindet
-  sich als reiner Abonnent mit einem beliebigen externen MQTT-Broker und
-  kennt daher – im Gegensatz zum eingebetteten Broker im Vorbild-Projekt –
-  grundsätzlich keine einzelnen Client-IDs der Publisher. Die Ring-Ansicht
-  zeigt deshalb Broker und Topics, aber keine Clients.
-
-### Behoben
-- Beim Umschalten zwischen den beiden Ansichten blieb die SVG-Mindmap
-  bisher sichtbar, obwohl sie per `.hidden`-Property ausgeblendet werden
-  sollte: Bei `<svg>`-Elementen wird diese Property von Chromium nicht
-  zuverlässig auf das HTML-Attribut zurückgespiegelt. Die Sichtbarkeit
-  wird jetzt stattdessen über eine CSS-Klasse (`view-hidden`) gesteuert.
+- Umschaltbare **Ring-Ansicht** (Buttons „Mindmap" / „Ring") als Alternative zur
+  radialen Mindmap; Sichtbarkeit der Ansichten über CSS-Klasse `view-hidden`
+  (SVG spiegelt `.hidden` nicht zuverlässig).
 
 ## [1.4.0] – 2026-08-28
 
